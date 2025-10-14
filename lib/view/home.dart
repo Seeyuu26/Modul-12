@@ -1,134 +1,61 @@
 import 'package:flutter/material.dart';
-import 'package:pertemuan02/model/game.dart';
-import 'package:pertemuan02/viewmodel/fetchgame.dart';
+import 'package:get/get.dart';
+import '../viewmodel/tasbih_controller.dart';
 
-class Home extends StatefulWidget {
+class Home extends StatelessWidget {
   const Home({super.key});
 
   @override
-  State<Home> createState() => _HomeState();
-}
-
-class _HomeState extends State<Home> {
-  late Future<List<Game>> gameList;
-
-  @override
-  void initState() {
-    super.initState();
-    loadGames();
-  }
-
-  Future<List<Game>> loadGames() async {
-    gameList = fetchGames();
-    return gameList;
-  }
-
-  @override
   Widget build(BuildContext context) {
+    // Inisialisasi controller di dalam method build
+    final TasbihController controller = Get.put(TasbihController());
+
     return Scaffold(
-      backgroundColor: Colors.amberAccent.shade400,
+      backgroundColor: const Color.fromARGB(255, 119, 210, 145),
       body: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Center(
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _searchBar(), // Memanggil fungsi Search Bar
-              const SizedBox(
-                height: 10, // Memberi jarak antara Search Bar dan ListView
+              Obx(
+                () => Text(
+                  '${controller.counter.value.round()}',
+                  style: const TextStyle(fontSize: 250),
+                ),
               ),
-              // Menampilkan daftar game secara dinamis dari API
-              FutureBuilder<List<Game>>(
-                future:
-                    fetchGames(), // Memanggil fungsi fetchGames dari viewmodel
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Expanded(
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  } else if (snapshot.hasError) {
-                    return Text('Error: ${snapshot.error}');
-                  } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return const Text('Tidak ada data game.');
-                  } else {
-                    final games = snapshot.data!.take(25).toList();
-                    return Expanded(
-                      child: ListView.builder(
-                        itemCount: games.length,
-                        itemBuilder: (context, index) {
-                          final game = games[index];
-                          return GestureDetector(
-                            onTap: () {
-                              Navigator.pushNamed(
-                                context,
-                                '/detail', // Route berlabel untuk halaman detail
-                                arguments: game
-                                    .id, // Mengirim id game ke halaman detail
-                              );
-                            },
-                            child: _listItem(
-                              game.thumbnail,
-                              game.title,
-                              game.genre,
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  }
-                },
+              Obx(
+                () => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 40.0),
+                  child: LinearProgressIndicator(
+                    value: controller.progress.value / 100,
+                    backgroundColor: Colors.white54,
+                    color: Colors.amberAccent.shade400,
+                    minHeight: 15,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 75),
+              ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(50)),
+                child: InkWell(
+                  onTap: controller.incrementCounter,
+                  child: Container(
+                    padding: const EdgeInsets.all(30),
+                    decoration: const BoxDecoration(color: Colors.white),
+                    child: const Icon(Icons.fingerprint, size: 100),
+                  ),
+                ),
               ),
             ],
           ),
         ),
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: controller.resetCounter,
+        backgroundColor: Colors.white,
+        child: const Icon(Icons.refresh_outlined, color: Colors.black),
+      ),
     );
   }
-}
-
-// Fungsi untuk membuat Search Bar
-TextField _searchBar() {
-  return TextField(
-    cursorColor: Colors.blue,
-    decoration: InputDecoration(
-      fillColor: Colors.blue.shade50,
-      filled: true,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(width: 0, style: BorderStyle.none),
-      ),
-      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 20),
-      prefixIcon: const Icon(
-        Icons.search_outlined,
-        color: Colors.blue,
-        size: 30,
-      ),
-      hintText: 'Cari game',
-      hintStyle: TextStyle(fontSize: 14, color: Colors.grey.withOpacity(0.7)),
-    ),
-  );
-}
-
-// Fungsi untuk membuat setiap item dalam ListView
-Card _listItem(String urlCover, String judul, String genre) {
-  return Card(
-    clipBehavior: Clip.antiAlias,
-    elevation: 3,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    child: ListTile(
-      tileColor: Colors.blue.shade50,
-      leading: SizedBox(
-        width: 75,
-        height: 75,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.network(urlCover, scale: 3, fit: BoxFit.cover),
-        ),
-      ),
-      title: Text(judul),
-      subtitle: Text(genre),
-      trailing: const Icon(Icons.more_vert),
-      isThreeLine: false,
-      titleAlignment: ListTileTitleAlignment.center,
-    ),
-  );
 }
